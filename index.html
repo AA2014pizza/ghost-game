@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Arcade Game</title>
+    <style>
+        /* Reset margins and center everything on the screen */
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a1a;
+            /* Dark charcoal background around the game */
+            display: grid;
+            place-items: center;
+            height: 100vh;
+            /* Takes up full screen height */
+            width: 100vw;
+            /* Takes up full screen width */
+            overflow: hidden;
+            /* Prevents scrollbars */
+        }
+
+        /* Style and scale the game arena */
+        #gameCanvas {
+            background-color: #333333;
+            box-shadow: 0px 0px 30px rgba(0, 0, 0, 0.7);
+            border: 2px solid #555555;
+
+            /* SCALING RULES FOR HIGHER RESOLUTION MONITORS */
+            width: 90vw;
+            /* Fills 90% of your screen's width */
+            max-height: 90vh;
+            /* Keeps it within 90% of screen height */
+            aspect-ratio: 800 / 400;
+            /* Locks the shape so it doesn't distort or stretch weirdly */
+
+            /* PIXEL ART RENDERING PRESERVERS */
+            /* Forces the browser to keep pixels razor-sharp when blowing them up to 4K */
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- The game arena canvas stays natively at 800x400 behind the scenes -->
+    <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <!-- Link to your external JavaScript file code -->
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="game.js"></script>
+</body>
+
+</html>
