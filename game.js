@@ -2,6 +2,35 @@
 //   PART 1: SETUP, VARIABLES, & ASSET LOADER
 // ==========================================
 
+let gameState = "menu";
+
+const mainMenu = document.getElementById("mainMenu");
+const characterMenu = document.getElementById("characterMenu");
+const playBtn = document.getElementById("playBtn");
+const charactersBtn = document.getElementById("charactersBtn");
+const backBtn = document.getElementById("backBtn");
+
+playBtn.addEventListener("click", () => {
+
+    gameState = "publicZone";
+
+    mainMenu.style.display = "none";
+    characterMenu.style.display = "none";
+    canvas.style.display = "block";
+});
+
+charactersBtn.addEventListener("click", () => {
+
+    mainMenu.style.display = "none";
+    characterMenu.style.display = "block";
+});
+
+backBtn.addEventListener("click", () => {
+
+    characterMenu.style.display = "none";
+    mainMenu.style.display = "block";
+});
+
 // --- 1. NETWORK & CANVAS SETUP ---
 const socket = io(); // Connect to the Node.js server via WebSocket pipe
 const canvas = document.getElementById("gameCanvas");
@@ -164,6 +193,11 @@ function sendUpdateToServer() {
 
 // --- 6. CORE GAME LOOP ENGINE ---
 function gameLoop() {
+
+    if (gameState !== "publicZone") {
+        requestAnimationFrame(gameLoop);
+        return;
+    }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     if (localPlayer) {
