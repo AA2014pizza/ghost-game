@@ -6,42 +6,94 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>2D Arcade Game</title>
     <style>
-        /* Reset margins and center everything on the screen */
         body {
             margin: 0;
-            padding: 0;
-            background-color: #1a1a1a;
-            /* Dark charcoal background around the game */
-            display: grid;
-            place-items: center;
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #0d0d0d, #1a1a1a, #242424);
+            display: flex;
+            justify-content: center;
+            align-items: center;
             height: 100vh;
-            /* Takes up full screen height */
-            width: 100vw;
-            /* Takes up full screen width */
             overflow: hidden;
-            /* Prevents scrollbars */
         }
 
-        /* Style and scale the game arena */
+        #mainMenu,
+        #characterMenu {
+            text-align: center;
+            color: white;
+        }
+
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 40px;
+            color: #7dff9b;
+            text-shadow:
+                0 0 10px #7dff9b,
+                0 0 20px #7dff9b,
+                0 0 40px #7dff9b;
+        }
+
+        h2 {
+            color: #7dff9b;
+        }
+
+        button {
+            display: block;
+            width: 250px;
+            margin: 15px auto;
+            padding: 15px;
+            font-size: 1.2rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+
+            background: linear-gradient(135deg,
+                    #4caf50,
+                    #66bb6a);
+
+            color: white;
+            font-weight: bold;
+
+            transition: 0.2s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow:
+                0 0 15px #66bb6a,
+                0 0 30px #66bb6a;
+        }
+
+        .characterCard {
+            width: 300px;
+            margin: 20px auto;
+            padding: 20px;
+
+            background: rgba(255, 255, 255, 0.08);
+
+            border: 1px solid rgba(255, 255, 255, 0.15);
+
+            border-radius: 16px;
+
+            backdrop-filter: blur(10px);
+        }
+
         #gameCanvas {
-            background-color: #333333;
-            box-shadow: 0px 0px 30px rgba(0, 0, 0, 0.7);
-            border: 2px solid #555555;
+            display: none;
 
-            /* SCALING RULES FOR HIGHER RESOLUTION MONITORS */
+            background: #333;
+
+            border: 2px solid #666;
+
+            box-shadow:
+                0 0 25px rgba(0, 0, 0, 0.7);
+
             width: 90vw;
-            /* Fills 90% of your screen's width */
             max-height: 90vh;
-            /* Keeps it within 90% of screen height */
-            aspect-ratio: 800 / 400;
-            /* Locks the shape so it doesn't distort or stretch weirdly */
 
-            /* PIXEL ART RENDERING PRESERVERS */
-            /* Forces the browser to keep pixels razor-sharp when blowing them up to 4K */
-            image-rendering: -moz-crisp-edges;
-            image-rendering: -webkit-crisp-edges;
+            aspect-ratio: 800 / 400;
+
             image-rendering: pixelated;
-            image-rendering: crisp-edges;
         }
     </style>
 </head>
@@ -50,6 +102,26 @@
 
     <!-- The game arena canvas stays natively at 800x400 behind the scenes -->
     <canvas id="gameCanvas" width="800" height="400"></canvas>
+
+    <div id="mainMenu">
+        <h1>Wraith Arena</h1>
+
+        <button id="playBtn">Play</button>
+        <button id="charactersBtn">Characters</button>
+    </div>
+
+    <div id="characterMenu" style="display:none;">
+        <h2>Characters</h2>
+
+        <div class="characterCard">
+            <h3>Wraith</h3>
+            <p>Level 1</p>
+            <button id="selectWraith">Select</button>
+        </div>
+
+        <button id="backBtn">Back</button>
+    </div>
+
 
     <!-- Link to your external JavaScript file code -->
     <script src="/socket.io/socket.io.js"></script>
