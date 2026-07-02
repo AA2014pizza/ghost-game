@@ -4,44 +4,454 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Roboto+Mono:ital,wght@0,100..700;1,100..700&display=swap"
+        rel="stylesheet">
     <title>2D Arcade Game</title>
     <style>
-        /* Reset margins and center everything on the screen */
         body {
             margin: 0;
-            padding: 0;
-            background-color: #1a1a1a;
-            /* Dark charcoal background around the game */
-            display: grid;
-            place-items: center;
+            background:
+                linear-gradient(135deg,
+                    #050505,
+                    #101010,
+                    #181818);
+
+            font-family: Arial, sans-serif;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
             height: 100vh;
-            /* Takes up full screen height */
-            width: 100vw;
-            /* Takes up full screen width */
-            overflow: hidden;
-            /* Prevents scrollbars */
         }
 
-        /* Style and scale the game arena */
+        #mainMenu {
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #7dff9b;
+
+            font-size: 5rem;
+
+            text-shadow:
+                0 0 10px #7dff9b,
+                0 0 20px #7dff9b,
+                0 0 40px #7dff9b;
+        }
+
+        p {
+            color: white;
+            opacity: 0.8;
+        }
+
+        #menuButtons {
+
+            position: absolute;
+
+            left: 80px;
+            top: 50%;
+
+            transform: translateY(-50%);
+
+            display: flex;
+            flex-direction: column;
+
+            gap: 30px;
+
+            z-index: 10;
+        }
+
+        .menuOption {
+
+            font-family: 'Cinzel Decorative', serif;
+
+            font-size: 2rem;
+
+            color: white;
+
+            cursor: pointer;
+
+            user-select: none;
+
+            letter-spacing: 4px;
+
+            text-shadow:
+                3px 3px 0 rgba(0, 0, 0, 0.9),
+                0 0 15px rgba(0, 0, 0, 0.8);
+
+            transition: 0.2s ease;
+        }
+
+        .menuOption:hover {
+
+            transform: translateX(15px);
+
+            text-shadow:
+                3px 3px 0 rgba(0, 0, 0, 1),
+                0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        #menuPanel {
+
+            position: absolute;
+
+            left: 0;
+            top: 50%;
+
+            transform: translateY(-50%);
+
+            width: 450px;
+            height: 320px;
+
+            background:
+                linear-gradient(to right,
+                    rgba(0, 0, 0, 0.85),
+                    rgba(0, 0, 0, 0.55),
+                    rgba(0, 0, 0, 0));
+
+            pointer-events: none;
+
+            border-left: 3px solid rgba(255, 255, 255, 0.15);
+
+            backdrop-filter: blur(2px);
+        }
+
+
+
+        @keyframes skyMove {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-600px);
+            }
+        }
+
+        @keyframes backMove {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-1200px);
+            }
+        }
+
+        @keyframes midMove {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-1800px);
+            }
+        }
+
+        @keyframes forestMove {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-2400px);
+            }
+        }
+
+        @keyframes floorMove {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-3000px);
+            }
+        }
+
+        #parallax-play {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+
+            width: 300%;
+            height: 100%;
+
+            background-repeat: repeat-x;
+            background-size: auto 100%;
+        }
+
+        #parallax-characters .layer {
+            opacity: 1;
+            display: block;
+        }
+
+        #parallax-play .sky {
+            background-image: url("sky.png");
+            animation: skyMove 80s linear infinite;
+        }
+
+        #parallax-play .backmountain {
+            background-image: url("backmountain.png");
+            animation: backMove 50s linear infinite;
+        }
+
+        #parallax-play .midmountain {
+            background-image: url("midmountain.png");
+            animation: midMove 35s linear infinite;
+        }
+
+        #parallax-play .midforest {
+            background-image: url("midforest.png");
+            animation: forestMove 25s linear infinite;
+        }
+
+        #parallax-play .frontfloor {
+            background-image: url("frontfloor.png");
+            animation: floorMove 15s linear infinite;
+        }
+
+
+
         #gameCanvas {
-            background-color: #333333;
-            box-shadow: 0px 0px 30px rgba(0, 0, 0, 0.7);
-            border: 2px solid #555555;
+            display: none;
 
-            /* SCALING RULES FOR HIGHER RESOLUTION MONITORS */
+            background: #333;
+
+            border: 2px solid #666;
+
+            box-shadow:
+                0 0 25px rgba(0, 0, 0, 0.7);
+
             width: 90vw;
-            /* Fills 90% of your screen's width */
             max-height: 90vh;
-            /* Keeps it within 90% of screen height */
-            aspect-ratio: 800 / 400;
-            /* Locks the shape so it doesn't distort or stretch weirdly */
 
-            /* PIXEL ART RENDERING PRESERVERS */
-            /* Forces the browser to keep pixels razor-sharp when blowing them up to 4K */
-            image-rendering: -moz-crisp-edges;
-            image-rendering: -webkit-crisp-edges;
+            aspect-ratio: 800 / 400;
+
             image-rendering: pixelated;
-            image-rendering: crisp-edges;
+        }
+
+        #gameTitle {
+
+            position: absolute;
+
+            top: 30px;
+            left: 50%;
+
+            transform: translateX(60%);
+
+            margin: 0;
+
+            text-align: center;
+
+            font-size: 6rem;
+
+            font-weight: 500;
+
+            line-height: 0.9;
+
+            letter-spacing: 8px;
+
+            text-transform: uppercase;
+
+            font-family: 'Cinzel Decorative', serif;
+
+            color: #f5f5f5;
+
+            text-shadow:
+                0 0 5px rgba(255, 255, 255, 0.9),
+                0 0 15px rgba(255, 255, 255, 0.7),
+                0 0 30px rgba(180, 220, 255, 0.4);
+
+            animation: titleFloat 5s ease-in-out infinite;
+
+            user-select: none;
+        }
+
+
+        @keyframes titleFloat {
+
+            0% {
+                transform:
+                    translateX(-50%) translateY(0px);
+            }
+
+            50% {
+                transform:
+                    translateX(-50%) translateY(-10px);
+            }
+
+            100% {
+                transform:
+                    translateX(-50%) translateY(0px);
+            }
+
+        }
+
+        .screen {
+
+            opacity: 1;
+
+            transition: 0.5s;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #playCards {
+            position: absolute;
+            top: 55%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+
+            display: flex;
+            gap: 40px;
+        }
+
+        .gameCard {
+            width: 400px;
+            height: 250px;
+
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid rgba(255, 255, 255, 0.15);
+
+            border-radius: 12px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            color: white;
+
+            cursor: pointer;
+
+            transition: 0.25s ease;
+
+            backdrop-filter: blur(6px);
+
+
+        }
+
+        .gameCard:hover {
+            transform: translateY(-10px) scale(1.05);
+            border-color: #7dff9b;
+            box-shadow: 0 0 25px rgba(125, 255, 155, 0.3);
+        }
+
+        .gameCard h2 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+
+        .gameCard p {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            opacity: 0.7;
+            text-align: center;
+        }
+
+        #leaveArenaBtn {
+
+            display: none;
+
+            position: absolute;
+
+            top: 20px;
+            left: 20px;
+
+            z-index: 999;
+
+            padding: 10px 20px;
+
+            font-size: 1rem;
+
+            cursor: pointer;
+
+        }
+
+        #loginOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            z-index: 9999;
+        }
+
+        #loginBox {
+            background: #1e1e1e;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+
+            width: 300px;
+        }
+
+        #loginBox h2 {
+            color: white;
+            margin-bottom: 15px;
+            font-family: Arial;
+        }
+
+        #usernameInput {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+
+            border: none;
+            border-radius: 6px;
+
+            font-size: 16px;
+        }
+
+        #saveBtn {
+            width: 100%;
+            padding: 10px;
+
+            border: none;
+            border-radius: 6px;
+
+            background: #4CAF50;
+            color: white;
+
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #saveBtn:hover {
+            background: #45a049;
+        }
+
+        #topBar {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+
+            color: white;
+            font-family: Arial;
+            font-size: 14px;
+
+            z-index: 10000;
         }
     </style>
 </head>
@@ -51,9 +461,210 @@
     <!-- The game arena canvas stays natively at 800x400 behind the scenes -->
     <canvas id="gameCanvas" width="800" height="400"></canvas>
 
+
+    <div id="parallax-play">
+
+        <div class="layer sky"></div>
+
+        <div class="layer backmountain"></div>
+
+        <div class="layer midmountain"></div>
+
+        <div class="layer midforest"></div>
+
+        <div class="layer frontfloor"></div>
+
+    </div>
+
+
+    <div id="mainMenu" class="screen">
+
+        <h1 id="gameTitle">
+            ADU's AMAZING GAME
+        </h1>
+
+        <div id="playCards">
+
+            <div class="gameCard" id="publicArena">
+                <h2>Public Training Arena</h2>
+                <p>Jump in and fight instantly</p>
+            </div>
+
+            <div class="gameCard" id="createPrivateMatch">
+                <h2>Create Match</h2>
+                <p>Create a private room and invite friends.</p>
+            </div>
+
+            <div class="gameCard" id="joinPrivateMatch">
+                <h2>Join Match</h2>
+                <p>Enter a room code to join a friend.</p>
+            </div>
+
+        </div>
+
+        <div id="loginOverlay">
+            <div id="loginBox">
+                <h2>Enter Username</h2>
+
+                <input id="usernameInput" type="text" placeholder="Username..." />
+
+                <button id="saveBtn">Continue</button>
+            </div>
+        </div>
+
+        <!-- small username display in menu -->
+        <div id="topBar">
+            <span id="currentUser"></span>
+        </div>
+
+    </div>
+
+    <div id="menuPanel"></div>
+
+    <div id="menuButtons">
+
+        <div class="menuOption">PLAY</div>
+
+        <div class="menuOption" id="charactersBtn">CHARACTERS</div>
+
+        <div class="menuOption">SETTINGS</div>
+
+    </div>
+
+    <div id="charactersMenu" class="screen hidden">
+
+        <h2>Characters</h2>
+
+    </div>
+
+    <div id="settingsMenu" class="screen hidden">
+
+        <h2>Settings</h2>
+
+    </div>
+
+
+    <button id="leaveArenaBtn">Leave Arena</button>
+
+
     <!-- Link to your external JavaScript file code -->
     <script src="/socket.io/socket.io.js"></script>
     <script src="game.js"></script>
+
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            // -----------------------
+            // MENUS
+            // -----------------------
+            const mainMenu = document.getElementById("mainMenu");
+            const charactersMenu = document.getElementById("charactersMenu");
+            const settingsMenu = document.getElementById("settingsMenu");
+
+            const playBtn = document.querySelectorAll(".menuOption")[0];
+            const charactersBtn = document.getElementById("charactersBtn");
+            const settingsBtn = document.querySelectorAll(".menuOption")[2];
+
+
+
+            function showScreen(screen) {
+
+                // hide all UI screens
+                mainMenu.classList.add("hidden");
+                charactersMenu.classList.add("hidden");
+                settingsMenu.classList.add("hidden");
+
+                // show selected screen
+                screen.classList.remove("hidden");
+            }
+
+
+            // -----------------------
+            // BUTTONS
+            // -----------------------
+
+            playBtn.addEventListener("click", () => {
+                showScreen(mainMenu);
+            });
+
+            charactersBtn.addEventListener("click", () => {
+                showScreen(charactersMenu);
+            });
+
+            settingsBtn.addEventListener("click", () => {
+                showScreen(settingsMenu);
+            });
+
+            const publicArena = document.getElementById("publicArena");
+            const createPrivateMatch = document.getElementById("createPrivateMatch");
+            const joinPrivateMatch = document.getElementById("joinPrivateMatch");
+
+            publicArena.addEventListener("click", () => {
+
+                document.getElementById("mainMenu").style.display = "none";
+                document.getElementById("menuButtons").style.display = "none";
+                document.getElementById("menuPanel").style.display = "none";
+                document.getElementById("gameTitle").style.display = "none";
+                document.getElementById("parallax-play").style.display = "none";
+
+                document.getElementById("gameCanvas").style.display = "block";
+
+                if (window.startPublicTraining) {
+                    window.startPublicTraining();
+                }
+
+            });
+
+
+            createPrivateMatch.addEventListener("click", () => {
+
+                startPrivateMatch();
+
+            });
+
+            joinPrivateMatch.addEventListener("click", () => {
+
+                joinPrivateMatch();
+
+            });
+
+            document
+                .getElementById("leaveArenaBtn")
+                .addEventListener("click", () => {
+
+                    document.getElementById("gameCanvas").style.display = "none";
+
+                    document.getElementById("leaveArenaBtn").style.display = "none";
+
+                    document.getElementById("mainMenu").style.display = "block";
+
+                    document.getElementById("menuButtons").style.display = "flex";
+
+                    document.getElementById("menuPanel").style.display = "block";
+
+                    document.getElementById("gameTitle").style.display = "block";
+
+                    document.getElementById("parallax-play").style.display = "block";
+
+                    if (socket) {
+                        socket.disconnect();
+                        socket = null;
+                    }
+
+                    localPlayer = null;
+                    otherPlayers = {};
+                    gameState = "menu";
+
+                });
+
+            disconnectVoice();
+
+            gameState = "menu";
+
+        });
+
+    </script>
 </body>
 
 </html>
