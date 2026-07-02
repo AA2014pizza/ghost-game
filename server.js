@@ -1,83 +1,210 @@
-// --- 1. SERVER DEPENDENCY MODULES ---
-// Load Express to host static browser files and Socket.io for continuous network pipes
-const express = require('express');
+// ==========================================
+// 1. DEPENDENCIES
+// ==========================================
+const express = require("express");
 const app = express();
-const http = require('http').createServer(app);
-const io = require('socket.io')(http, {
-    cors: { origin: "*" } // Allows browser testing from anywhere safely
+const http = require("http").createServer(app);
+
+const io = require("socket.io")(http, {
+    cors: { origin: "*" }
 });
 
-// --- 2. HOST STATIC FRONT-END ASSETS ---
-// Tells the server to automatically load your index.html and game.js to players
+// ==========================================
+// 2. STATIC FILES
+// ==========================================
 app.use(express.static(__dirname));
 
-// --- 3. MASTER GAME STATE MANAGEMENT ---
-// Keeps a live, centralized record of every connected ghost on the network
+// ==========================================
+// 3. GAME STATE
+// ==========================================
 let players = {};
 
-// Listen for network socket handshake connections from client browsers
-io.on('connection', (socket) => {
-    console.log(`User connected: ${socket.id}`);
+// Stores all private rooms
+let privateRooms = {};
 
-    // Determine initial spawn coordinates dynamically based on lobby headcount
-    // Player 1 drops on the left (x: 100), Player 2 drops on the right (x: 600)
-    const totalCurrentPlayers = Object.keys(players).length;
-    const initialX = totalCurrentPlayers === 0 ? 100 : 600;
-    const initialDir = totalCurrentPlayers === 0 ? 1 : -1;
+// ==========================================
+// 4. SOCKET SYSTEM
+// ==========================================
 
-    // Create a server master copy profile for this specific connection slot
+
+function generateRoomCode() {
+
+    const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    let code = "";
+
+    for (let i = 0; i < 6; i++) {
+
+        code += letters[Math.floor(Math.random() * letters.length)];
+
+    }
+
+    return code;
+
+}
+
+
+
+io.on("connection", (socket) => {
+
+    console.log("User connected:", socket.id);
+
+    // -----------------------------
+    // CREATE PRIVATE ROOM
+    // -----------------------------
+    socket.on("create-private-room", () => {
+
+        let roomCode;
+
+        do {
+
+            roomCode = generateRoomCode();
+
+        } while (privateRooms[roomCode]);
+
+        privateRooms[roomCode] = {
+            host: socket.id,
+            players: [socket.id]
+        };
+
+        socket.join(roomCode);
+
+        socket.roomId = roomCode;
+
+        console.log("Private room created:", roomCode);
+
+        socket.emit("private-room-created", roomCode);
+
+    });
+
+    // -----------------------------
+    // JOIN ROOM (IMPORTANT FIX)
+    // -----------------------------
+    socket.on("join-private-room", (roomCode) => {
+
+        socket.join(roomCode);
+
+        socket.roomId = roomCode;
+
+        console.log(socket.id + " joined private room " + roomCode);
+
+        socket.emit("joined-private-room", roomCode);
+
+        socket.to(roomCode).emit("user-joined", socket.id);
+
+    });
+
+    // -----------------------------
+    // CREATE PLAYER ON CONNECT
+    // (DO NOT RELY ON ROOM YET)
+    // -----------------------------
+    const spawnX = Math.random() > 0.5 ? 100 : 600;
+
     players[socket.id] = {
         id: socket.id,
-        x: initialX,
-        y: 272, // Snapped directly down to the canvas floor line level
-        facingDirection: initialDir,
+        x: spawnX,
+        y: 272,
+        facingDirection: 1,
+
         isMoving: false,
         isJumping: false,
         isAttacking: false,
         isCastingSpell: false,
-        currentFrame: 0
+
+        currentFrame: 0,
+        username: ""
     };
 
-    // Step A: Send the active player list exclusively to the newcomer
-    socket.emit('currentPlayers', players);
+    // Send all players to new client
+    socket.emit("currentPlayers", players);
 
-    // Step B: Alert all preexisting online users that a new ghost entered the map arena
-    socket.broadcast.emit('newPlayer', players[socket.id]);
+    // Notify others
+    socket.broadcast.emit("newPlayer", players[socket.id]);
 
-    // Step C: Listen for real-time input physics packages pushed from your client game.js
-    socket.on('playerMovement', (movementData) => {
-        if (players[socket.id]) {
-            // Overwrite server variables with incoming client network coordinates
-            players[socket.id].x = movementData.x;
-            players[socket.id].y = movementData.y;
-            players[socket.id].facingDirection = movementData.facingDirection;
-            players[socket.id].isMoving = movementData.isMoving;
-            players[socket.id].isJumping = movementData.isJumping;
-            players[socket.id].isAttacking = movementData.isAttacking;
-            players[socket.id].isCastingSpell = movementData.isCastingSpell;
-            players[socket.id].currentFrame = movementData.currentFrame;
+    // -----------------------------
+    // USERNAME SYSTEM (NEW FIX)
+    // -----------------------------
+    socket.on("set-username", (name) => {
+        if (!players[socket.id]) return;
 
-            // Instantly broadcast these custom shifts down to everyone else's browser screen layouts
-            socket.broadcast.emit('playerMoved', players[socket.id]);
-        }
+        players[socket.id].username = name || "Player";
+
+        // instantly broadcast updated player
+        io.emit("playerMoved", players[socket.id]);
     });
 
-    // Step D: Handle graceful asset cleanup if someone closes their tab window session
-    socket.on('disconnect', () => {
-        console.log(`User disconnected: ${socket.id}`);
+    socket.on("request-current-players", () => {
+        socket.emit("currentPlayers", players);
+    });
+    // -----------------------------
+    // MOVEMENT UPDATES
+    // -----------------------------
+    socket.on("playerMovement", (data) => {
 
-        // Wipe player object out of server memory arrays completely
+        if (!players[socket.id]) return;
+
+        players[socket.id].x = data.x;
+        players[socket.id].y = data.y;
+
+        players[socket.id].facingDirection = data.facingDirection;
+        players[socket.id].isMoving = data.isMoving;
+        players[socket.id].isJumping = data.isJumping;
+        players[socket.id].isAttacking = data.isAttacking;
+        players[socket.id].isCastingSpell = data.isCastingSpell;
+        players[socket.id].currentFrame = data.currentFrame;
+
+        // broadcast to everyone
+        io.emit("playerMoved", players[socket.id]);
+    });
+
+    // -----------------------------
+    // WEBRTC SIGNALLING
+    // -----------------------------
+    socket.on("webrtc-offer", ({ target, offer }) => {
+
+        io.to(target).emit("webrtc-offer", {
+            sender: socket.id,
+            offer
+        });
+
+    });
+
+    socket.on("webrtc-answer", ({ target, answer }) => {
+
+        io.to(target).emit("webrtc-answer", {
+            sender: socket.id,
+            answer
+        });
+
+    });
+
+    socket.on("webrtc-ice-candidate", ({ target, candidate }) => {
+
+        io.to(target).emit("webrtc-ice-candidate", {
+            sender: socket.id,
+            candidate
+        });
+
+    });
+
+    // -----------------------------
+    // DISCONNECT
+    // -----------------------------
+    socket.on("disconnect", () => {
+
+        console.log("User disconnected:", socket.id);
+
         delete players[socket.id];
 
-        // Order all remaining client engines to eliminate this ghost instance view layout
-        io.emit('playerDisconnected', socket.id);
+        io.emit("playerDisconnected", socket.id);
     });
 });
 
-// --- 4. CLOUD NETWORK HOST BOUND LISTEN PORT CONNECTOR ---
-// Uses Render's dynamic host pipeline port or falls back to standard local port 3000
+// ==========================================
+// 5. SERVER START
+// ==========================================
 const PORT = process.env.PORT || 3000;
 
 http.listen(PORT, () => {
-    console.log(`Online Game Server is live running on port ${PORT}`);
+    console.log("Server running on port", PORT);
 });
